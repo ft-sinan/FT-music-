@@ -526,6 +526,7 @@ fun LibraryMixScreen(
           if (!spotifyUiState.isAuthenticated) {
             item(key = "spotify_connect_banner") {
               SpotifyConnectBanner(
+                isRefreshing = spotifyUiState.isLoading,
                 onConnect = { navController.navigate("settings/spotify_import") },
                 onRefresh = { spotifyViewModel.refresh() }
               )
@@ -956,6 +957,7 @@ fun LibraryMixScreen(
               span = { GridItemSpan(maxLineSpan) }
             ) {
               SpotifyConnectBanner(
+                isRefreshing = spotifyUiState.isLoading,
                 onConnect = { navController.navigate("settings/spotify_import") },
                 onRefresh = { spotifyViewModel.refresh() }
               )
