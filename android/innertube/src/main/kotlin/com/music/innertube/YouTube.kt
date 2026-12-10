@@ -868,7 +868,7 @@ object YouTube {
         ?.firstOrNull()
     val header =
       base?.musicResponsiveHeaderRenderer
-        ?: base?.musicEditablePlaylistDetailHeaderRenderer?.header.musicResponsiveHeaderRenderer
+        ?: base?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicResponsiveHeaderRenderer
         ?: error("Unsupported YouTube Music playlist type")
 
     val editable = base?.musicEditablePlaylistDetailHeaderRenderer != null
