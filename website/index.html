@@ -166,7 +166,8 @@ footer p{margin:6px 0}
 (function(){
   "use strict";
   var REPO="ft-sinan/FT-music-", API="https://api.github.com/repos/"+REPO;
-  var FALLBACK={tag:"v0.8.1",published:"2026-11-18T00:43:27Z",assets:[
+  // Keep the offline snapshot on the newest release whose signed assets are live.
+  var FALLBACK={tag:"v0.8.1",assets:[
     {name:"FT-Music-v0.8.1-universal.apk",size:87673613},
     {name:"FT-Music-v0.8.1-arm64-v8a.apk",size:57167500},
     {name:"FT-Music-v0.8.1-armeabi-v7a.apk",size:57229015},
@@ -244,8 +245,9 @@ footer p{margin:6px 0}
 
   function renderRelease(rel){
     var v=rel.tag_name||FALLBACK.tag;
-    document.getElementById("ver-pill").textContent=v+" · stable";
-    document.getElementById("hero-meta").innerHTML="<b>"+esc(v)+"</b>"+(rel.published_at?" · published "+esc(fmtDate(rel.published_at)):"")+" · free &amp; open source for Android — GPLv3.";
+    var status=rel.prerelease?"pre-release":"stable";
+    document.getElementById("ver-pill").textContent=v+" · "+status;
+    document.getElementById("hero-meta").innerHTML="<b>"+esc(v)+"</b>"+(rel.published_at?" · published "+esc(fmtDate(rel.published_at)):"")+" · "+(rel.prerelease?"pre-release — not yet verified for stable use":"stable")+" · free &amp; open source for Android — GPLv3.";
     renderAssets(rel,null);
     guessAbi(function(dev){renderAssets(rel,dev);
       if(dev&&dev.abi){var c=document.getElementById("cta-dl");if(c)c.textContent="Download "+dev.abi;}
@@ -255,7 +257,7 @@ footer p{margin:6px 0}
 
   function fallback(){
     document.getElementById("ver-pill").textContent=FALLBACK.tag+" · stable";
-    document.getElementById("hero-meta").innerHTML="<b>"+FALLBACK.tag+"</b> · published "+esc(fmtDate(FALLBACK.published))+" · free &amp; open source for Android — GPLv3.";
+    document.getElementById("hero-meta").innerHTML="<b>"+FALLBACK.tag+"</b> · last known signed release · free &amp; open source for Android — GPLv3.";
     renderAssets({assets:FALLBACK.assets.map(function(a){a.browser_download_url="https://github.com/"+REPO+"releases/download/"+FALLBACK.tag+"/"+a.name;return a;})},null);
     document.getElementById("cl-sub").textContent="Could not reach GitHub just now — showing the built-in summary of "+FALLBACK.tag+".";
     document.getElementById("cl-body").innerHTML=md(
@@ -266,19 +268,19 @@ footer p{margin:6px 0}
       "See the release page for the full notes.");
   }
 
-  fetch(API+"/releases/latest",{headers:{Accept:"application/vnd.github+json"}})
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
-    .then(renderRelease)
-    .catch(function(){fallback();});
-
   fetch(API+"/releases?per_page=5",{headers:{Accept:"application/vnd.github+json"}})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
     .then(function(list){
+      if(!Array.isArray(list))throw new Error("invalid release list");
+      var releases=list.filter(function(r){return r&&!r.draft&&r.published_at;});
+      releases.sort(function(a,b){return new Date(b.published_at)-new Date(a.published_at);});
+      if(releases.length)renderRelease(releases[0]);
+      else fallback();
       var el=document.getElementById("cl-older");
-      el.innerHTML="All releases on GitHub: "+list.map(function(r){
+      el.innerHTML="All releases on GitHub: "+releases.map(function(r){
         return '<a href="'+esc(r.html_url)+'">'+esc(r.tag_name)+"</a>"+(r.prerelease?" (pre-release)":"");
       }).join(" · ");
-    }).catch(function(){});
+    }).catch(function(){fallback();});
 })();
 </script>
 </body>
