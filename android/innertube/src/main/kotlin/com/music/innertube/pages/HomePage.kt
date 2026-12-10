@@ -1,6 +1,7 @@
 package com.music.innertube.pages
 
 import com.music.echo.metadata.cleaner.ApiText
+import com.music.innertube.models.isUnsupportedMusicContent
 import com.music.innertube.models.Album
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.Artist
@@ -31,6 +32,10 @@ data class HomePage(
       fun fromChipCloudChipRenderer(
         renderer: SectionListRenderer.Header.ChipCloudRenderer.Chip
       ): Chip? {
+        if (
+          renderer.chipCloudChipRenderer.navigationEndpoint.browseEndpoint
+            ?.isUnsupportedMusicContent == true
+        ) return null
         return Chip(
           title = renderer.chipCloudChipRenderer.text?.runs?.firstOrNull()?.text ?: return null,
           endpoint = renderer.chipCloudChipRenderer.navigationEndpoint.browseEndpoint,
@@ -71,10 +76,7 @@ data class HomePage(
               ?: renderer.contents
                 .mapNotNull { it.musicTwoRowItemRenderer }
                 .mapNotNull { itemThumbnailUrl(it) }
-                .firstOrNull()
-              ?: renderer.contents.firstNotNullOfOrNull {
-                it.musicMultiRowListItemRenderer?.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
-              },
+                .firstOrNull(),
           endpoint =
             renderer.header.musicCarouselShelfBasicHeaderRenderer.moreContentButton
               ?.buttonRenderer
@@ -84,7 +86,6 @@ data class HomePage(
             renderer.contents
               .mapNotNull { content ->
                 content.musicTwoRowItemRenderer?.let { fromMusicTwoRowItemRenderer(it) }
-                  ?: content.musicMultiRowListItemRenderer?.let { PodcastPage.episode(it) }
               }
               .ifEmpty {
                 return null
@@ -106,7 +107,7 @@ data class HomePage(
           ?: renderer.thumbnailRenderer.croppedSquareThumbnailRenderer?.getThumbnailUrl()
 
       private fun fromMusicTwoRowItemRenderer(renderer: MusicTwoRowItemRenderer): YTItem? {
-        PodcastPage.show(renderer)?.let { return it }
+        if (renderer.isUnsupportedMusicContent) return null
         return when {
           renderer.isSong -> {
             val subtitleRuns = renderer.subtitle?.runs?.oddElements() ?: return null

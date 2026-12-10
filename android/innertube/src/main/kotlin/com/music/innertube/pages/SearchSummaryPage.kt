@@ -1,6 +1,7 @@
 package com.music.innertube.pages
 
 import com.music.echo.metadata.cleaner.ApiText
+import com.music.innertube.models.isUnsupportedMusicContent
 import com.music.innertube.models.Album
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.Artist
@@ -94,6 +95,7 @@ data class SearchSummaryPage(
 
   companion object {
     fun fromMusicCardShelfRenderer(renderer: MusicCardShelfRenderer): YTItem? {
+      if (renderer.onTap.isUnsupportedMusicContent) return null
       val subtitle = renderer.subtitle.runs?.splitBySeparator()
       return when {
         renderer.onTap.watchEndpoint != null -> {
@@ -204,6 +206,7 @@ data class SearchSummaryPage(
     }
 
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
+      if (renderer.isUnsupportedMusicContent) return null
       val secondaryLine =
         renderer.flexColumns
           .getOrNull(1)

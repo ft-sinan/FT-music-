@@ -92,6 +92,7 @@ import echo.music.iad1tya.constants.ThumbnailCornerRadiusKey
 import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
 import echo.music.iad1tya.extensions.metadata
 import echo.music.iad1tya.listentogether.RoomRole
+import echo.music.iad1tya.spotify.Spotify
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.isLocalMediaId
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -751,6 +752,9 @@ private fun ThumbnailItem(
                   echomusicCanvasProvider.getBySongArtist(song = s, artist = a)?.takeIf {
                     !it.preferredAnimationUrl.isNullOrBlank()
                   }
+                    ?: Spotify.getCanvasForSong(title = s, artist = a)?.let { canvasUrl ->
+                      CanvasArtwork(name = s, artist = a, animated = canvasUrl)
+                    }
                     ?: TidalCanvasProvider.getBySongArtist(song = s, artist = a, album = albumName)
                       ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                     ?: AppleMusicCanvasProvider.getBySongArtist(

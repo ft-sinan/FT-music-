@@ -115,10 +115,6 @@ fun NavGraphBuilder.navigationBuilder(
   composable("stats") { StatsScreen(navController) }
 
   composable("wrapped") { com.music.echo.ui.screens.wrapped.WrappedScreen(navController) }
-  composable("podcast_video") {
-    echo.music.iad1tya.ui.screens.podcast.PodcastVideoScreen(navController)
-  }
-
   composable("mood_and_genres") { MoodAndGenresScreen(navController, scrollBehavior) }
 
   composable("account") { AccountScreen(navController, scrollBehavior) }
@@ -552,6 +548,25 @@ fun NavGraphBuilder.navigationBuilder(
   }
 
   composable("settings/spotify_import") { SpotifyImportScreen(navController) }
+
+  composable("settings/spotify_login") { backStackEntry ->
+    val parentEntry =
+      remember(backStackEntry) {
+        runCatching { navController.getBackStackEntry("settings/spotify_import") }.getOrNull()
+      }
+    val viewModel: echo.music.iad1tya.spotifyimport.SpotifyImportViewModel =
+      if (parentEntry != null) {
+        androidx.hilt.navigation.compose.hiltViewModel(parentEntry)
+      } else {
+        androidx.hilt.navigation.compose.hiltViewModel()
+      }
+    SpotifyLoginScreen(
+      navController = navController,
+      onCookiesCaptured = { spDc, spKey ->
+        viewModel.connectWithCookies(spDc = spDc, spKey = spKey)
+      },
+    )
+  }
 
   composable(route = "settings/integrations/listen_together") {
     ListenTogetherSettings(navController, scrollBehavior)

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import echo.music.iad1tya.applecanvas.AppleMusicCanvasProvider
 import echo.music.iad1tya.canvas.CanvasArtwork
 import echo.music.iad1tya.canvas.TidalCanvasProvider
+import echo.music.iad1tya.canvas.YouTubeVideoCanvasProvider
 import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
 import echo.music.iad1tya.ui.player.CanvasArtworkPlaybackCache
 import java.util.Locale
@@ -20,6 +21,7 @@ fun rememberAlbumCanvas(
   albumTitle: String?,
   artistName: String?,
   firstSongTitle: String? = null,
+  firstSongId: String? = null,
 ): CanvasArtwork? {
   val cacheKey =
     remember(albumTitle, artistName) {
@@ -34,7 +36,7 @@ fun rememberAlbumCanvas(
     if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
   }
 
-  LaunchedEffect(albumTitle, artistName, firstSongTitle) {
+  LaunchedEffect(albumTitle, artistName, firstSongTitle, firstSongId) {
     if (canvasArtwork != null || cacheKey == null) return@LaunchedEffect
     if (albumTitle.isNullOrBlank() || artistName.isNullOrBlank()) {
       canvasArtwork = null
@@ -116,6 +118,27 @@ fun rememberAlbumCanvas(
 
           if (artistMatches && albumMatches) artwork else null
         }
+    }
+
+    // Some albums have no catalogued Canvas clip. Use the first track’s verified official
+    // YouTube video as the final fallback, matching the player’s album-art behavior.
+    if (validated == null && !firstSongId.isNullOrBlank() && !artistName.isNullOrBlank()) {
+      val trackTitle = firstSongTitle?.takeIf { it.isNotBlank() } ?: albumTitle
+      if (!trackTitle.isNullOrBlank()) {
+        validated =
+          withContext(Dispatchers.IO) {
+            YouTubeVideoCanvasProvider.getCanvasForVideo(
+              videoId = firstSongId,
+              title = trackTitle,
+              artist = artistName,
+            )?.takeIf { artwork ->
+              val resultArtist = artwork.artist
+              resultArtist.isNullOrBlank() ||
+                resultArtist.contains(artistName, ignoreCase = true) ||
+                artistName.contains(resultArtist, ignoreCase = true)
+            }
+          }
+      }
     }
 
     if (validated != null) {

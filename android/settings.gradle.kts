@@ -1,13 +1,39 @@
 @file:Suppress("UnstableApiUsage")
 
+pluginManagement {
+    repositories {
+        google()
+        maven { setUrl("https://maven.aliyun.com/repository/public") }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    // Resolve Spotless through its implementation module so the Maven mirror can
+    // serve the plugin and its dependencies when Maven Central is rate-limited.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.diffplug.spotless") {
+                useModule("com.diffplug.spotless:spotless-plugin-gradle:${requested.version}")
+            }
+            if (requested.id.id == "com.google.devtools.ksp") {
+                useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
+            }
+            if (requested.id.id == "com.google.protobuf") {
+                useModule("com.google.protobuf:protobuf-gradle-plugin:${requested.version}")
+            }
+        }
+    }
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 
     repositories {
         google()
-        mavenCentral()
         maven { setUrl("https://jitpack.io") }
+        // Prefer the existing Maven Central mirror first; CI has hit Central's rate limit.
         maven { setUrl("https://maven.aliyun.com/repository/public") }
+        mavenCentral()
     }
 }
 

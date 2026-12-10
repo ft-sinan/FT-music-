@@ -728,28 +728,56 @@ class ForkConfigurationTest(unittest.TestCase):
         self.assertIn("clipStartMs = artwork.clipStartMs", thumb)
         self.assertIn("clipEndMs = artwork.clipEndMs", thumb)
 
-    def test_podcast_playback_rules_and_video_player_are_wired(self):
-        playback = MAIN / "kotlin/com/music/echo/playback"
-        service = (playback / "MusicService.kt").read_text()
-        player = (MAIN / "kotlin/com/music/echo/ui/player/Player.kt").read_text()
-        nav = (MAIN / "kotlin/com/music/echo/ui/screens/NavigationBuilder.kt").read_text()
-        # Never cache podcast streams: the per-spec switch consults the policy.
-        self.assertIn("PodcastStreamPolicy::neverCache", service)
-        self.assertTrue((playback / "PodcastStreamPolicy.kt").is_file())
-        # Progress recording, resume and the podcast speed live in the service.
-        self.assertIn("PodcastProgress.update(meta, player.currentPosition, dur)", service)
-        self.assertIn("startPodcastProgressPoll()", service)
-        self.assertIn("PodcastProgress.speed.value", service)
-        # Skip buttons, speed cycling and the video entry are on the player.
-        self.assertIn("SKIP_BACK_MS", player)
-        self.assertIn("SKIP_FORWARD_MS", player)
-        self.assertIn("cycleSpeed()", player)
-        self.assertIn('navController.navigate("podcast_video")', player)
-        self.assertIn('composable("podcast_video")', nav)
-        self.assertTrue(
-            (MAIN / "kotlin/com/music/echo/ui/screens/podcast/PodcastVideoScreen.kt").is_file()
-        )
-        self.assertTrue((MAIN / "kotlin/com/music/echo/podcast/PodcastVideoProvider.kt").is_file())
+    def test_manual_canvas_loads_album_artwork_and_spotify_canvases(self):
+        manual = (MAIN / "kotlin/com/music/echo/ui/player/ManualCanvas.kt").read_text()
+        album = (MAIN / "kotlin/com/music/echo/ui/screens/CanvasAlbum.kt").read_text()
+        album_screen = (MAIN / "kotlin/com/music/echo/ui/screens/AlbumScreen.kt").read_text()
+        spotify = (MAIN / "kotlin/com/music/echo/spotify/Spotify.kt").read_text()
+        spotify_hashes = (MAIN / "kotlin/com/music/echo/spotify/SpotifyHashProvider.kt").read_text()
+        thumbnail = (MAIN / "kotlin/com/music/echo/ui/player/Thumbnail.kt").read_text()
+
+        # Manual loading must query album-level motion art as well as track-level results.
+        self.assertIn("AppleMusicCanvasProvider.getByAlbumArtist", manual)
+        self.assertIn("TidalCanvasProvider.getByAlbumArtist", manual)
+        self.assertIn("YouTubeVideoCanvasProvider.getCanvasForVideo", manual)
+        self.assertIn("firstSongId", album)
+        self.assertIn("firstSongId = albumWithSongs?.songs?.firstOrNull()?.song?.id", album_screen)
+
+        # Echo's Spotify Canvas endpoint is authenticated through FT's existing Spotify session.
+        self.assertIn("suspend fun getCanvasForSong", spotify)
+        self.assertIn('"canvas" to "575138ab27cd5c1b3e54da54d0a7cc8d85485402de26340c2145f0f6bb5e7a9f"', spotify_hashes)
+        self.assertIn("Spotify.getCanvasForSong", thumbnail)
+
+    def test_podcasts_are_removed_from_music_surfaces_and_playback(self):
+        app = MAIN / "kotlin/com/music/echo"
+        service = (app / "playback/MusicService.kt").read_text()
+        player = (app / "ui/player/Player.kt").read_text()
+        nav = (app / "ui/screens/NavigationBuilder.kt").read_text()
+        library = (app / "ui/screens/library/LibraryScreen.kt").read_text()
+        library_filter = (ROOT / "core/src/main/kotlin/echo/music/iad1tya/constants/LibraryFilter.kt").read_text()
+        innertube_filter = (ROOT / "innertube/src/main/kotlin/com/music/innertube/models/UnsupportedMusicContent.kt").read_text()
+
+        # The dedicated library tab, episode progress/speed/cache paths and video-player route are gone.
+        self.assertNotIn("PODCASTS", library_filter)
+        self.assertNotIn("filter_podcasts", library)
+        self.assertNotIn("Podcast", service)
+        self.assertNotIn("podcast_video", player)
+        self.assertNotIn("podcast_video", nav)
+        self.assertFalse((app / "ui/screens/library/LibraryPodcastsScreen.kt").exists())
+        self.assertFalse((app / "viewmodels/PodcastsViewModel.kt").exists())
+        self.assertFalse((app / "utils/PodcastProgress.kt").exists())
+        self.assertFalse((app / "playback/PodcastStreamPolicy.kt").exists())
+        self.assertFalse((app / "ui/screens/podcast/PodcastVideoScreen.kt").exists())
+        self.assertFalse((app / "podcast/PodcastVideoProvider.kt").exists())
+
+        # InnerTube rejects the unsupported YouTube Music media type before rendering it as music.
+        self.assertIn("MUSIC_VIDEO_TYPE_PODCAST_EPISODE", innertube_filter)
+        self.assertIn("isUnsupportedMusicContent", innertube_filter)
+        self.assertIn("isUnsupportedMusicContent", (ROOT / "innertube/src/main/kotlin/com/music/innertube/pages/HomePage.kt").read_text())
+        self.assertIn("isUnsupportedMusicContent", (ROOT / "innertube/src/main/kotlin/com/music/innertube/pages/SearchPage.kt").read_text())
+        self.assertIn("musicVideoType == UNSUPPORTED_PODCAST_VIDEO_TYPE", innertube_filter)
+        self.assertIn('!it.title.equals("Podcasts", ignoreCase = true)', (app / "ui/screens/HomeScreen.kt").read_text())
+        self.assertNotIn("podcast", (ROOT.parent / "website/index.html").read_text().lower())
 
     def test_ft_wrapped_is_ft_branded(self):
         wrapped = MAIN / "kotlin/com/music/echo/ui/screens/wrapped"

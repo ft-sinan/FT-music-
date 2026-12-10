@@ -1,6 +1,7 @@
 package com.music.innertube.pages
 
 import com.music.echo.metadata.cleaner.ApiText
+import com.music.innertube.models.isUnsupportedMusicContent
 import com.music.innertube.models.Album
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.Artist
@@ -20,6 +21,7 @@ data class SearchResult(
 
 object SearchPage {
   fun toYTItem(renderer: MusicResponsiveListItemRenderer): YTItem? {
+    if (renderer.isUnsupportedMusicContent) return null
     val secondaryLine =
       renderer.flexColumns
         .getOrNull(1)

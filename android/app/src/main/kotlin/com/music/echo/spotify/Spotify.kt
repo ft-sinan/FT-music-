@@ -500,7 +500,6 @@ object Spotify {
       put("textFilter", "")
       putJsonArray("features") {
         add("LIKED_SONGS")
-        add("YOUR_EPISODES_V2")
         add("PRERELEASES")
         add("EVENTS")
       }
@@ -567,7 +566,6 @@ object Spotify {
       put("textFilter", "")
       putJsonArray("features") {
         add("LIKED_SONGS")
-        add("YOUR_EPISODES_V2")
         add("PRERELEASES")
         add("EVENTS")
       }
@@ -710,7 +708,6 @@ object Spotify {
       put("textFilter", "")
       putJsonArray("features") {
         add("LIKED_SONGS")
-        add("YOUR_EPISODES_V2")
         add("PRERELEASES")
         add("EVENTS")
       }
@@ -1304,7 +1301,6 @@ object Spotify {
       put("sp_t", "")
       put("facet", "")
       put("sectionItemsLimit", sectionItemsLimit)
-      put("includeEpisodeContentRatingsV2", false)
     }
 
     val response =
@@ -1604,6 +1600,31 @@ object Spotify {
   suspend fun relatedArtists(artistId: String): Result<RelatedArtistsResponse> = runCatching {
     authenticatedGet("artists/$artistId/related-artists")
   }
+
+  /** Returns the Spotify Canvas URL for a known Spotify track id. */
+  suspend fun getCanvas(trackId: String): String? = runCatching {
+    if (!isAuthenticated()) return@runCatching null
+    val variables = buildJsonObject {
+      put("trackUri", "spotify:track:$trackId")
+    }
+    graphqlPost("canvas", variables)
+      .obj("data")
+      ?.obj("trackUnion")
+      ?.obj("canvas")
+      ?.str("url")
+  }.getOrNull()
+
+  /** Searches Spotify for a matching track and returns its Canvas when one is available. */
+  suspend fun getCanvasForSong(title: String, artist: String): String? = runCatching {
+    if (!isAuthenticated() || title.isBlank() || artist.isBlank()) return@runCatching null
+    val track =
+      search(query = "$title $artist", types = listOf("track"), limit = 5)
+        .getOrNull()
+        ?.tracks
+        ?.items
+        ?.firstOrNull() ?: return@runCatching null
+    getCanvas(track.id)
+  }.getOrNull()
 
   fun isAuthenticated(): Boolean = accessToken != null
 }

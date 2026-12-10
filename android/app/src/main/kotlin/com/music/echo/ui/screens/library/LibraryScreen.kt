@@ -78,7 +78,6 @@ fun LibraryScreen(navController: NavController) {
               LibraryFilter.ARTISTS to stringResource(R.string.filter_artists),
               LibraryFilter.LOCAL to stringResource(R.string.filter_local),
               LibraryFilter.SPOTIFY to stringResource(R.string.filter_spotify),
-              LibraryFilter.PODCASTS to stringResource(R.string.filter_podcasts),
             ),
           currentValue = filterType,
           onValueUpdate = {
@@ -136,8 +135,6 @@ fun LibraryScreen(navController: NavController) {
           )
         LibraryFilter.SPOTIFY ->
           LibrarySpotifyScreen(navController, filterContent)
-        LibraryFilter.PODCASTS ->
-          LibraryPodcastsScreen(navController, { filterType = LibraryFilter.LIBRARY })
       }
 
       val bottomPadding = with(density) { currentInsets.getBottom(density).toDp() }

@@ -1,6 +1,7 @@
 package com.music.innertube.pages
 
 import com.music.echo.metadata.cleaner.ApiText
+import com.music.innertube.models.isUnsupportedMusicContent
 import com.music.innertube.models.Album
 import com.music.innertube.models.Artist
 import com.music.innertube.models.MusicResponsiveListItemRenderer
@@ -20,6 +21,7 @@ data class PlaylistPage(
 ) {
   companion object {
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): SongItem? {
+      if (renderer.isUnsupportedMusicContent) return null
       // Extract library tokens using the new method that properly handles multiple toggle items
       val libraryTokens =
         PageHelper.extractLibraryTokensFromMenuItems(renderer.menu?.menuRenderer?.items)

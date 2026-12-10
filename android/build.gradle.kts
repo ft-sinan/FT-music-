@@ -10,9 +10,9 @@ plugins {
 buildscript {
     repositories {
         google()
-        mavenCentral()
         maven { setUrl("https://jitpack.io") }
         maven { setUrl("https://maven.aliyun.com/repository/public") }
+        mavenCentral()
     }
     dependencies {
         classpath(libs.gradle)
