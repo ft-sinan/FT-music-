@@ -6,6 +6,16 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+
+    // The Spotless marker can be unavailable on the Plugin Portal even though the
+    // implementation is published to Maven Central. Resolve it directly there.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.diffplug.spotless") {
+                useModule("com.diffplug.spotless:spotless-plugin-gradle:${requested.version}")
+            }
+        }
+    }
 }
 
 dependencyResolutionManagement {
