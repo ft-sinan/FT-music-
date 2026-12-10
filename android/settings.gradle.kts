@@ -15,6 +15,9 @@ pluginManagement {
             if (requested.id.id == "com.diffplug.spotless") {
                 useModule("com.diffplug.spotless:spotless-plugin-gradle:${requested.version}")
             }
+            if (requested.id.id == "com.google.devtools.ksp") {
+                useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
+            }
         }
     }
 }
