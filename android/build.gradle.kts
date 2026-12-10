@@ -39,6 +39,16 @@ subprojects {
         }
     }
 
+    // Robolectric fetches instrumented Android framework jars at test runtime,
+    // outside Gradle's repository resolution. Route those downloads through the
+    // same mirror used for Gradle dependencies to avoid Maven Central throttling.
+    tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven.aliyun.com/repository/public",
+        )
+    }
+
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         compilerOptions {
             if (project.findProperty("enableComposeCompilerReports") == "true") {
