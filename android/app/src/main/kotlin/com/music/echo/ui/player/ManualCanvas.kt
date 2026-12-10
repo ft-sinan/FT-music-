@@ -10,8 +10,10 @@ import androidx.compose.ui.platform.LocalContext
 import echo.music.iad1tya.applecanvas.AppleMusicCanvasProvider
 import echo.music.iad1tya.canvas.CanvasArtwork
 import echo.music.iad1tya.canvas.TidalCanvasProvider
+import echo.music.iad1tya.canvas.YouTubeVideoCanvasProvider
 import echo.music.iad1tya.echomusiccanvas.echomusicCanvasProvider
 import echo.music.iad1tya.models.MediaMetadata
+import echo.music.iad1tya.spotify.Spotify
 import java.io.File
 import java.net.URI
 import java.security.MessageDigest
@@ -125,7 +127,7 @@ internal fun canvasMatches(metadata: MediaMetadata, artwork: CanvasArtwork): Boo
 /** Search providers sequentially and validate each result, so a bad first hit cannot block others. */
 internal suspend fun searchManualCanvas(metadata: MediaMetadata): CanvasArtwork? =
   withContext(Dispatchers.IO) {
-    withTimeoutOrNull(25_000L) {
+    withTimeoutOrNull(60_000L) {
       val title = normalizeCanvasSongTitle(metadata.title)
       val artist = normalizeCanvasArtistName(metadata.artists.joinToString { it.name })
       val album = metadata.album?.title
@@ -134,7 +136,27 @@ internal suspend fun searchManualCanvas(metadata: MediaMetadata): CanvasArtwork?
       fun candidate(value: CanvasArtwork?): CanvasArtwork? =
         value?.let(::safeCanvasUrls)?.takeIf { canvasMatches(metadata, it) }
       candidate(echomusicCanvasProvider.getBySongArtist(title, artist))
+        // Some motion artwork is indexed only at the album level, not under an individual track.
+        ?: album?.takeIf { it.isNotBlank() }?.let {
+          candidate(AppleMusicCanvasProvider.getByAlbumArtist(it, artist, storefront))
+        }
+        ?: album?.takeIf { it.isNotBlank() }?.let {
+          candidate(TidalCanvasProvider.getByAlbumArtist(it, artist))
+        }
+        ?: Spotify.getCanvasForSong(title, artist)?.let { canvasUrl ->
+          candidate(CanvasArtwork(name = title, artist = artist, animated = canvasUrl))
+        }
         ?: candidate(TidalCanvasProvider.getBySongArtist(title, artist, album))
         ?: candidate(AppleMusicCanvasProvider.getBySongArtist(title, artist, album, storefront))
+        // The automatic video fallback can find a clip even when no catalog has a Canvas record.
+        // Keep the same strict metadata match before allowing that clip to be saved as a manual pick.
+        ?: candidate(
+          YouTubeVideoCanvasProvider.getCanvasForVideo(
+            videoId = metadata.id,
+            title = metadata.title,
+            artist = metadata.artists.joinToString(" & ") { it.name },
+            durationSec = metadata.duration.takeIf { it > 0 }?.toLong(),
+          )
+        )
     }
   }

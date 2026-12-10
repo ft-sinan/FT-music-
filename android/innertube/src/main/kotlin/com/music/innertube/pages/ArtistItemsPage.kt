@@ -1,6 +1,7 @@
 package com.music.innertube.pages
 
 import com.music.echo.metadata.cleaner.ApiText
+import com.music.innertube.models.isUnsupportedMusicContent
 import com.music.innertube.models.Album
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.Artist
@@ -20,6 +21,7 @@ data class ArtistItemsPage(
 ) {
   companion object {
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): SongItem? {
+      if (renderer.isUnsupportedMusicContent) return null
       // Split the secondary line by bullet separator to separate artists from other metadata (like
       // views)
       val secondaryLineRuns =
@@ -113,6 +115,7 @@ data class ArtistItemsPage(
     }
 
     fun fromMusicTwoRowItemRenderer(renderer: MusicTwoRowItemRenderer): YTItem? {
+      if (renderer.isUnsupportedMusicContent) return null
       return when {
         renderer.isAlbum ->
           AlbumItem(

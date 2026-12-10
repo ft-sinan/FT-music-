@@ -153,7 +153,8 @@ fun AlbumScreen(
     rememberAlbumCanvas(
       albumTitle = albumWithSongs?.album?.title,
       artistName = albumWithSongs?.artists?.firstOrNull()?.name,
-      firstSongTitle = albumWithSongs?.songs?.firstOrNull()?.song?.title
+      firstSongTitle = albumWithSongs?.songs?.firstOrNull()?.song?.title,
+      firstSongId = albumWithSongs?.songs?.firstOrNull()?.song?.id,
     )
 
   val filteredSongs =
