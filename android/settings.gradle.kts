@@ -30,10 +30,10 @@ dependencyResolutionManagement {
 
     repositories {
         google()
+        maven { setUrl("https://jitpack.io") }
         // Prefer the existing Maven Central mirror first; CI has hit Central's rate limit.
         maven { setUrl("https://maven.aliyun.com/repository/public") }
         mavenCentral()
-        maven { setUrl("https://jitpack.io") }
     }
 }
 
