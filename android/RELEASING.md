@@ -16,7 +16,7 @@ Only reviewed workflows should ever access the secret. The release workflow buil
 
 ## Normal release (after verification)
 
-1. Test the app on real devices, including upgrade installation, YouTube sign-in/sync, playback and downloads. Review the GPL source/notice requirements and third-party terms. No such physical-device verification has yet been completed for this fork.
+1. Test the app on real devices, including upgrade installation, Spotify sign-in and library browsing, Canvas/Search, YouTube sign-in/sync, playback and downloads. Confirm removed podcast routes/content are absent. Review the GPL source/notice requirements and third-party terms. No such physical-device verification has yet been completed for this fork.
 2. Increase `versionName` in `version.properties`. The build computes `major × 1,000,000 + minor × 1,000 + patch` as the Android version code. Published versions must increase; for example `0.5.0` has code `5000`.
 3. Review and merge the release commit to `main`. Confirm `.github/release-notes.md` is accurate and discloses the fresh library and unverified features.
 4. Run **Publish Android release** on the reviewed `main` commit, using pre-release status for unverified builds. It builds universal, arm64-v8a, armeabi-v7a, x86 and x86_64 GMS APKs in unprivileged jobs. It checks ELF architectures and native library parity with the universal APK, then transfers the unsigned artifacts to a fresh job that verifies the pinned certificate and APK identity, signs, and publishes them with SHA-256 checksums. It rejects duplicate version tags.
