@@ -3,12 +3,13 @@
 pluginManagement {
     repositories {
         google()
+        maven { setUrl("https://maven.aliyun.com/repository/public") }
         mavenCentral()
         gradlePluginPortal()
     }
 
-    // The Spotless marker can be unavailable on the Plugin Portal even though the
-    // implementation is published to Maven Central. Resolve it directly there.
+    // Resolve Spotless through its implementation module so the Maven mirror can
+    // serve the plugin and its dependencies when Maven Central is rate-limited.
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id == "com.diffplug.spotless") {
